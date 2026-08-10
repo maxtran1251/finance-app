@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -378,7 +377,6 @@ function renderTxns(txns){
   return`<div class="section-header"><div class="section-title">Giao dịch tháng ${filterMonth.slice(5)}</div>
     <button class="btn-primary" onclick="openModal('addTxn')">+ Thêm</button></div>${rows}`;
 }
-  
 function renderCashflow(txns){
   const totalWallet=st.wallets.reduce((a,b)=>a+b.balance,0);
   const cashTotal=st.wallets.filter(w=>w.type!=="Card tín dụng").reduce((a,b)=>a+b.balance,0);
