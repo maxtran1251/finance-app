@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -247,6 +248,29 @@ function renderDueAlerts(){
 
 function renderDashboard(txns,inc,exp){
   const catExp=getCatExpense(txns);
+  const prevMonth=(()=>{const[y,m]=filterMonth.split("-").map(Number);const d=new Date(y,m-2,1);return d.toISOString().slice(0,7);})();
+  const prevTxns=st.txns.filter(t=>t.date&&t.date.startsWith(prevMonth));
+  const prevInc=getTotalIncome(prevTxns),prevExp=getTotalExpense(prevTxns);
+  const diffInc=prevInc?Math.round((inc-prevInc)/prevInc*100):0;
+  const diffExp=prevExp?Math.round((exp-prevExp)/prevExp*100):0;
+  const cmpRow=(label,cur,prev,diff,goodWhenDown)=>{
+    const up=diff>0;const good=goodWhenDown?!up:up;
+    const color=diff===0?"#898781":good?"#1baf7a":"#e34948";
+    const arrow=diff===0?"—":up?"▲":"▼";
+    return`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:.5px solid #f0efec">
+      <div><div style="font-size:12px;font-weight:500">${label}</div>
+        <div style="font-size:10px;color:#898781">Tháng trước: ${fmtS(prev)}</div></div>
+      <div style="text-align:right"><div style="font-size:14px;font-weight:700">${fmtS(cur)}</div>
+        <div style="font-size:11px;color:${color};font-weight:600">${arrow} ${Math.abs(diff)}%</div></div></div>`;
+  };
+  const cmpSection=`<div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">📈 So với tháng ${prevMonth.slice(5)}</div>
+    ${prevTxns.length===0?`<div style="font-size:11px;color:#898781;padding:8px 0">Chưa có dữ liệu tháng trước để so sánh</div>`:`
+      ${cmpRow("Thu nhập",inc,prevInc,diffInc,false)}
+      ${cmpRow("Chi tiêu",exp,prevExp,diffExp,true)}
+      ${cmpRow("Số dư",inc-exp,prevInc-prevExp,(prevInc-prevExp)?Math.round(((inc-exp)-(prevInc-prevExp))/Math.abs(prevInc-prevExp)*100):0,false)}`}
+  </div>`;
+
   const catRows=Object.entries(catExp).sort((a,b)=>b[1]-a[1]).map(([cat,amt],i)=>{
     const pct=exp?Math.round(amt/exp*100):0;
     return`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
@@ -299,30 +323,6 @@ function renderDashboard(txns,inc,exp){
       <div class="txn-sub">${t.date}${w?` · ${w.name}`:""}</div></div>
       <span style="font-size:13px;font-weight:700;color:${t.type==="income"?"#1baf7a":"#e34948"};margin-right:4px">${t.type==="income"?"+":"-"}${fmtS(t.amount)}</span></div>`;
   }).join("")||`<div style="text-align:center;color:#898781;font-size:12px;padding:16px">Chưa có giao dịch</div>`;
-
-  return`${renderDueAlerts()}
-    const prevMonth=(()=>{const[y,m]=filterMonth.split("-").map(Number);const d=new Date(y,m-2,1);return d.toISOString().slice(0,7);})();
-  const prevTxns=st.txns.filter(t=>t.date&&t.date.startsWith(prevMonth));
-  const prevInc=getTotalIncome(prevTxns),prevExp=getTotalExpense(prevTxns);
-  const diffInc=prevInc?Math.round((inc-prevInc)/prevInc*100):0;
-  const diffExp=prevExp?Math.round((exp-prevExp)/prevExp*100):0;
-  const cmpRow=(label,cur,prev,diff,goodWhenDown)=>{
-    const up=diff>0;const good=goodWhenDown?!up:up;
-    const color=diff===0?"#898781":good?"#1baf7a":"#e34948";
-    const arrow=diff===0?"—":up?"▲":"▼";
-    return`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:.5px solid #f0efec">
-      <div><div style="font-size:12px;font-weight:500">${label}</div>
-        <div style="font-size:10px;color:#898781">Tháng trước: ${fmtS(prev)}</div></div>
-      <div style="text-align:right"><div style="font-size:14px;font-weight:700">${fmtS(cur)}</div>
-        <div style="font-size:11px;color:${color};font-weight:600">${arrow} ${Math.abs(diff)}%</div></div></div>`;
-  };
-  const cmpSection=`<div class="card">
-    <div style="font-size:13px;font-weight:600;margin-bottom:6px">📈 So với tháng ${prevMonth.slice(5)}</div>
-    ${prevTxns.length===0?`<div style="font-size:11px;color:#898781;padding:8px 0">Chưa có dữ liệu tháng trước để so sánh</div>`:`
-      ${cmpRow("Thu nhập",inc,prevInc,diffInc,false)}
-      ${cmpRow("Chi tiêu",exp,prevExp,diffExp,true)}
-      ${cmpRow("Số dư",inc-exp,prevInc-prevExp,(prevInc-prevExp)?Math.round(((inc-exp)-(prevInc-prevExp))/Math.abs(prevInc-prevExp)*100):0,false)}`}
-  </div>`;
 
   return`${renderDueAlerts()}${cmpSection}
     <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Thu chi 6 tháng</div>
@@ -537,52 +537,14 @@ function renderGoals(){
 }
 
 function renderAI(){
-  return`<div class="section-title" style="margin-bottom:12px">🤖 Phân tích AI</div>
-    <div class="alert alert-info" style="margin-bottom:12px">💡 AI phân tích toàn bộ dữ liệu tài chính, đưa ra nhận xét, gợi ý cắt giảm và dự báo tháng tới.</div>
-    <div class="card" style="text-align:center;padding:24px">
-      <div style="font-size:40px;margin-bottom:12px">🤖</div>
-      <div style="font-size:14px;font-weight:600;margin-bottom:8px">Phân tích tài chính thông minh</div>
-      <div style="font-size:12px;color:#52514e;margin-bottom:20px">AI xem xét thu nhập, chi tiêu, ngân sách và tài sản để đưa ra gợi ý cá nhân hoá.</div>
-      <button class="btn-full" style="margin-top:0" onclick="runAI()">✨ Phân tích ngay</button>
-    </div>
-    <div id="ai-result"></div>
-    <div class="card" style="margin-top:10px">
+  return`<div class="section-title" style="margin-bottom:12px">🤖 Xuất & Phân tích</div>
+    <div class="alert alert-info" style="margin-bottom:12px">💡 Nhấn "Xuất PDF" để tạo báo cáo tháng. Bạn có thể copy nội dung gửi cho Claude để phân tích chi tiết miễn phí.</div>
+    <div class="card">
       <div style="font-size:13px;font-weight:600;margin-bottom:10px">📄 Xuất báo cáo PDF</div>
       <div style="font-size:12px;color:#52514e;margin-bottom:12px">Xuất báo cáo tháng ${filterMonth.slice(5)}/${filterMonth.slice(0,4)} gồm: thu chi, giao dịch, ngân sách, tài sản ròng.</div>
-      <button class="btn-full" style="margin-top:0;background:#e34948" onclick="exportPDF()">📥 Xuất PDF</button>
+      <button class="btn-full" style="margin-top:0" onclick="exportPDF()">📥 Xuất PDF</button>
     </div>`;
 }
-
-window.runAI=async function(){
-  const res=document.getElementById("ai-result");
-  res.innerHTML=`<div class="card" style="text-align:center;padding:20px"><div style="font-size:24px;margin-bottom:8px">⏳</div><div style="font-size:13px;color:#52514e">Đang phân tích...</div></div>`;
-  const txns=getMonthTxns();
-  const inc=getTotalIncome(txns),exp=getTotalExpense(txns);
-  const catExp=getCatExpense(txns);
-  const totalA=st.assets.reduce((a,b)=>a+b.value,0),totalL=st.liabilities.reduce((a,b)=>a+b.value,0),totalW=st.wallets.reduce((a,b)=>a+b.balance,0);
-  const budgetWarnings=CATS.expense.filter(c=>catExp[c]&&st.budgets[c]&&catExp[c]>st.budgets[c]).map(c=>`${c}: chi ${fmtS(catExp[c])} vượt ngân sách ${fmtS(st.budgets[c])}`).join(", ");
-  const prompt=`Bạn là chuyên gia tài chính cá nhân. Phân tích dữ liệu sau và đưa ra nhận xét bằng tiếng Việt, ngắn gọn, thực tế:
-
-Tháng ${filterMonth}: Thu ${fmt(inc)} · Chi ${fmt(exp)} · Số dư ${fmt(inc-exp)}
-Chi theo danh mục: ${Object.entries(catExp).map(([k,v])=>`${k}: ${fmt(v)}`).join(", ")||"Chưa có"}
-Ngân sách vượt: ${budgetWarnings||"Không có"}
-Tài sản ròng: ${fmt(totalA+totalW-totalL)}
-Mục tiêu tiết kiệm: ${st.goals.length} mục tiêu
-
-Hãy đưa ra:
-1. **Nhận xét tổng quan** (2-3 câu)
-2. **Gợi ý cắt giảm chi tiêu** (2-3 điểm cụ thể)
-3. **Dự báo tháng tới**
-4. **Lời khuyên tài chính** (1-2 điểm)
-
-Trả lời bằng HTML với <h4> và <ul><li>.`;
-  try{
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
-    const data=await r.json();
-    const text=data.content?.find(c=>c.type==="text")?.text||"Không có phản hồi";
-    res.innerHTML=`<div class="card" style="margin-top:10px"><div style="font-size:13px;font-weight:600;margin-bottom:10px">📊 Kết quả phân tích</div><div style="font-size:13px;line-height:1.7">${text}</div></div>`;
-  }catch(e){res.innerHTML=`<div class="card" style="margin-top:10px"><div style="color:#e34948;font-size:13px">❌ Lỗi kết nối AI. Vui lòng thử lại.</div></div>`;}
-};
 
 window.exportPDF=function(){
   const txns=getMonthTxns();
@@ -808,12 +770,15 @@ window.openDepositGoal=function(id){
   st.goals=st.goals.map(g=>g.id===id?{...g,saved:Math.min(g.target,g.saved+v)}:g);
   persist();render();
 };
-window.openEditBudget=function(cat,cur){
+window.resetBudgets=function(){
   if(!confirm("Cập nhật lại toàn bộ ngân sách theo đề xuất (dựa trên data tháng 7)?"))return;
   st.budgets={"Ăn uống":9000000,"Cafe/Trà sữa":2200000,"Đi lại":5500000,"Nhà ở":6100000,"Du lịch":5000000,"Mua sắm":8000000,"Đăng ký/Sub":1200000,"Sức khỏe/Spa":1700000,"Giáo dục":1000000,"Giải trí":2200000,"Trả nợ/Cho vay":3000000,"Khác":2000000};
   persist();render();
 };
 window.openEditBudget=function(cat,cur){
+  const val=prompt(`Ngân sách cho "${cat}" (VD: 3tr, 500k):`,cur);
+  if(val!==null){const v=parseAmt(val);if(v>=0){st.budgets[cat]=v;persist();render();}}
+};
 
 loadLocal();renderAuthBar();render();
 </script>
