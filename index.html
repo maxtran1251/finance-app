@@ -35,9 +35,10 @@ input[type=month]{background:rgba(255,255,255,.15);border:none;color:#fff;border
 .btn-outline{background:#e8eaf6;color:#1a237e;border:none;border-radius:7px;padding:7px;font-size:13px;cursor:pointer;font-weight:500;width:100%}
 .bar-wrap{height:7px;border-radius:4px;background:#f0efec}
 .bar-fill{height:7px;border-radius:4px;transition:width .5s}
-.inp{width:100%;border:.5px solid #c3c2b7;border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:9px;box-sizing:border-box;background:#fff}
+.inp{width:100%;border:.5px solid #c3c2b7;border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:4px;box-sizing:border-box;background:#fff}
 .inp::placeholder{color:#aaa;font-size:13px}
-select.inp{appearance:auto}
+select.inp{appearance:auto;margin-bottom:9px}
+.field-hint{font-size:10px;color:#999;margin-bottom:10px;padding-left:2px;line-height:1.5}
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:flex-end;justify-content:center}
 .modal-bg.open{display:flex}
 .modal{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:700px;padding:20px 20px 32px;max-height:90vh;overflow-y:auto}
@@ -67,13 +68,14 @@ select.inp{appearance:auto}
 .txn-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .txn-sub{font-size:10px;color:#898781}
 .alloc-bar{display:flex;border-radius:8px;overflow:hidden;height:14px;margin-bottom:12px}
-.hint{font-size:10px;color:#aaa;margin-top:-5px;margin-bottom:8px;padding-left:2px}
+.hint{font-size:10px;color:#aaa;margin-top:0;margin-bottom:8px;padding-left:2px}
 .wallet-hint{font-size:11px;color:#898781;background:#f7f7f5;border-radius:8px;padding:10px 12px;margin-bottom:12px;line-height:1.6}
 .source-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:.5px solid #f0efec}
 .top-txn-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:.5px solid #f0efec}
 .rank-badge{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
 .auth-area{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .sync-badge{font-size:10px;background:rgba(255,255,255,.15);border-radius:5px;padding:2px 7px}
+.pay-box{background:#fff8e1;border-radius:8px;padding:10px;margin-top:8px;font-size:11px}
 </style>
 </head>
 <body>
@@ -136,16 +138,20 @@ try {
   firebaseReady=!firebaseConfig.apiKey.includes("YOUR");
 } catch(e){}
 
-const CATS={income:["Lương","Freelance","Đầu tư","Thưởng","Hoàn tiền","Khác"],expense:["Ăn uống","Cafe/Trà sữa","Đi lại","Nhà ở","Du lịch","Mua sắm","Đăng ký/Sub","Sức khỏe/Spa","Giáo dục","Giải trí","Trả nợ/Cho vay","Khác"]};
-const CAT_ICONS={"Lương":"💼","Freelance":"💻","Đầu tư":"📈","Thưởng":"🎁","Hoàn tiền":"💰","Ăn uống":"🍜","Cafe/Trà sữa":"☕","Đi lại":"🚗","Nhà ở":"🏠","Du lịch":"✈️","Mua sắm":"🛍️","Đăng ký/Sub":"📱","Sức khỏe/Spa":"💊","Giáo dục":"📚","Giải trí":"🎮","Trả nợ/Cho vay":"💸","Khác":"📦"};
+const CATS={income:["Lương","Freelance","Đầu tư","Thưởng","Hoàn tiền","Khác"],expense:["Ăn uống","Cafe/Trà sữa","Đi lại","Nhà ở","Du lịch","Mua sắm","Đăng ký/Sub","Sức khỏe/Spa","Giáo dục","Giải trí","Trả nợ thẻ","Cho vay/Nợ khác","Khác"]};
+const CAT_ICONS={"Lương":"💼","Freelance":"💻","Đầu tư":"📈","Thưởng":"🎁","Hoàn tiền":"💰","Ăn uống":"🍜","Cafe/Trà sữa":"☕","Đi lại":"🚗","Nhà ở":"🏠","Du lịch":"✈️","Mua sắm":"🛍️","Đăng ký/Sub":"📱","Sức khỏe/Spa":"💊","Giáo dục":"📚","Giải trí":"🎮","Trả nợ thẻ":"💳","Cho vay/Nợ khác":"🤝","Khác":"📦"};
 const WALLET_ICONS={"Tiền mặt":"💵","Ngân hàng":"🏦","Card tín dụng":"💳","Ví điện tử":"📱","Khác":"💰"};
 const PALETTE=["#2a78d6","#1baf7a","#eda100","#e34948","#4a3aa7","#eb6834"];
 const WALLET_TYPES=["Tiền mặt","Ngân hàng","Card tín dụng","Ví điện tử","Khác"];
 const ASSET_TYPES=["Bất động sản","Phương tiện","Đầu tư","Tiền gửi","Vàng/Ngoại tệ","Khác"];
 const LIAB_TYPES=["Vay ngân hàng","Vay cá nhân","Thẻ tín dụng","Khác"];
+const PAY_CAT="Trả nợ thẻ"; // danh mục trả nợ thẻ (tự giảm nợ)
 
-let st=defaultState(), curTab="dashboard", filterMonth=new Date().toISOString().slice(0,7), chartInst=null;
-let lastCat={income:"Lương",expense:"Ăn uống"}, lastDate=new Date().toISOString().slice(0,10), lastType="expense";
+let st=defaultState(), curTab="dashboard", chartInst=null;
+function ymNow(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+let filterMonth=ymNow();
+let lastCat={income:"Lương",expense:"Ăn uống"}, lastDate=ymd(new Date()), lastType="expense";
 
 function defaultState(){
   return{txns:[],budgets:{"Ăn uống":3000000,"Đi lại":1500000,"Nhà ở":5000000,"Giải trí":1000000,"Mua sắm":2000000,"Sức khỏe":500000,"Giáo dục":500000,"Khác":500000},
@@ -236,18 +242,22 @@ function render(){
 
 function renderDueAlerts(){
   const now=new Date();let html="";
-  st.wallets.filter(w=>w.type==="Card tín dụng"&&w.dueDay&&w.balance<0).forEach(w=>{
+  st.wallets.filter(w=>w.type==="Card tín dụng"&&w.dueDay).forEach(w=>{
+    const payAmt=w.statementDebt||Math.abs(Math.min(0,w.balance));
+    if(!payAmt)return;
     let due=new Date(now.getFullYear(),now.getMonth(),w.dueDay);
     if(due<now)due=new Date(now.getFullYear(),now.getMonth()+1,w.dueDay);
     const diff=Math.ceil((due-now)/(864e5));
-    if(diff<=7)html+=`<div class="alert alert-warn">⚠️ <b>${w.name}</b> đến hạn trong <b style="color:${diff<=3?"#e34948":"#eda100"}">${diff} ngày</b> · Cần trả: <b>${fmt(Math.abs(w.balance))}</b></div>`;
+    if(diff<=7)html+=`<div class="alert alert-warn">⚠️ <b>${w.name}</b> đến hạn trong <b style="color:${diff<=3?"#e34948":"#eda100"}">${diff} ngày</b> · Cần trả: <b>${fmt(payAmt)}</b></div>`;
   });
   return html;
 }
 
 function renderDashboard(txns,inc,exp){
   const catExp=getCatExpense(txns);
-  const prevMonth=(()=>{const[y,m]=filterMonth.split("-").map(Number);const d=new Date(y,m-2,1);return d.toISOString().slice(0,7);})();
+  const [fy,fm]=filterMonth.split("-").map(Number);
+  const pd=new Date(fy,fm-2,1);
+  const prevMonth=pd.getFullYear()+"-"+String(pd.getMonth()+1).padStart(2,"0");
   const prevTxns=st.txns.filter(t=>t.date&&t.date.startsWith(prevMonth));
   const prevInc=getTotalIncome(prevTxns),prevExp=getTotalExpense(prevTxns);
   const diffInc=prevInc?Math.round((inc-prevInc)/prevInc*100):0;
@@ -344,11 +354,11 @@ function drawChart(){
   const el=document.getElementById("main-chart");if(!el)return;
   if(chartInst){chartInst.destroy();chartInst=null;}
   const labels=[],incData=[],expData=[];
-  const now=new Date();
+  const [fy,fm]=filterMonth.split("-").map(Number);
   for(let i=5;i>=0;i--){
-    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
-    const m=d.toISOString().slice(0,7);
-    labels.push(d.toLocaleDateString("vi-VN",{month:"short",year:"2-digit"}));
+    const d=new Date(fy,fm-1-i,1);
+    const m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+    labels.push("th"+(d.getMonth()+1)+" "+String(d.getFullYear()).slice(2));
     const mt=st.txns.filter(t=>t.date&&t.date.startsWith(m));
     incData.push(mt.filter(t=>t.type==="income").reduce((a,b)=>a+b.amount,0));
     expData.push(mt.filter(t=>t.type==="expense").reduce((a,b)=>a+b.amount,0));
@@ -390,12 +400,16 @@ function renderCashflow(txns){
     const wT=txns.filter(t=>t.walletId===w.id);
     const wIn=wT.filter(t=>t.type==="income").reduce((a,b)=>a+b.amount,0);
     const wOut=wT.filter(t=>t.type==="expense").reduce((a,b)=>a+b.amount,0);
+    const payBox=isCredit?`<div class="pay-box">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="color:#7a5800">🔔 Cần trả (sao kê):</span><b>${w.statementDebt?fmt(w.statementDebt):"—"}</b></div>
+      <div style="display:flex;justify-content:space-between;color:#7a5800"><span>Hạn thanh toán:</span><span>${w.dueDay?`ngày ${w.dueDay}`:"—"}</span></div>
+    </div>`:"";
     return`<div class="card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:8px">
           <div style="width:38px;height:38px;border-radius:10px;background:${w.color}22;display:flex;align-items:center;justify-content:center;font-size:18px">${WALLET_ICONS[w.type]||"💳"}</div>
           <div><div style="font-size:13px;font-weight:600">${w.name}</div>
-            <div style="font-size:10px;color:#898781">${w.type}${w.dueDay?` · 📅 Đến hạn ngày ${w.dueDay}`:""}</div></div>
+            <div style="font-size:10px;color:#898781">${w.type}${isCredit?" · dư nợ hiện tại":""}</div></div>
         </div>
         <div style="text-align:right">
           <div style="font-size:16px;font-weight:700;color:${w.balance<0?"#e34948":w.color}">${fmt(w.balance)}</div>
@@ -408,7 +422,8 @@ function renderCashflow(txns){
       </div>
       ${isCredit&&w.limit?`<div class="bar-wrap" style="margin-bottom:4px"><div class="bar-fill" style="width:${pct}%;background:${pct>80?"#e34948":pct>50?"#eda100":"#1baf7a"}"></div></div>
         <div style="font-size:10px;color:#898781;margin-bottom:8px">Đã dùng ${pct}% · Còn ${fmt(w.limit-used)}</div>`:""}
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px;background:#f7f7f5;border-radius:8px">
+      ${payBox}
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px;background:#f7f7f5;border-radius:8px;margin-top:8px">
         <div style="text-align:center"><div style="font-size:10px;color:#898781;margin-bottom:2px">Thu tháng</div><div style="font-size:12px;font-weight:600;color:#1baf7a">${fmtS(wIn)}</div></div>
         <div style="text-align:center"><div style="font-size:10px;color:#898781;margin-bottom:2px">Chi tháng</div><div style="font-size:12px;font-weight:600;color:#e34948">${fmtS(wOut)}</div></div>
         <div style="text-align:center"><div style="font-size:10px;color:#898781;margin-bottom:2px">Giao dịch</div><div style="font-size:12px;font-weight:600;color:#2a78d6">${wT.length}</div></div>
@@ -424,12 +439,13 @@ function renderCashflow(txns){
       </div>
     </div>
     <div class="wallet-hint">
-      💡 <b>Hướng dẫn:</b><br>
-      • <b>Tiền mặt / Ngân hàng:</b> nhập số dư thực tế (số dương, VD: 5tr)<br>
-      • <b>Card tín dụng:</b> nhập số tiền đang <b>nợ</b> dưới dạng số âm (VD: -3tr). Chưa dùng thì nhập 0.<br>
-      • <b>Chuyển tiền:</b> dùng nút 🔄 để chuyển giữa tài khoản (cập nhật số dư tự động)<br>
-      • Số dư tự động cập nhật khi thêm giao dịch vào tài khoản tương ứng
+      💡 <b>Cách dùng:</b><br>
+      • <b>Tiền mặt / Ngân hàng:</b> nhập số dư thực tế (số dương)<br>
+      • <b>Thẻ tín dụng:</b> nhập <b>nợ khởi điểm</b> khi tạo thẻ (số nợ hiện tại, số âm). Sau đó số dư <b>tự cập nhật</b> theo giao dịch.<br>
+      • Giao dịch <b>chi tiêu</b> trên thẻ → tăng nợ · Giao dịch danh mục <b>"Trả nợ thẻ"</b> → giảm nợ<br>
+      • Ô <b>"Cần trả (sao kê)"</b>: nhập số phải trả kỳ này (xem trên app ngân hàng) để app nhắc đúng số, đúng hạn
     </div>
+    <div style="text-align:right;margin-bottom:10px"><button class="btn-sm" onclick="resetCardBalances()" style="color:#e34948;background:#fdecea">↻ Reset số dư thẻ về 0</button></div>
     <div class="grad-banner">
       <div style="font-size:11px;opacity:.7">Tổng tiền mặt & tài khoản</div>
       <div class="big">${fmt(totalWallet)}</div>
@@ -612,24 +628,34 @@ function modalContent(type,data){
       <select class="inp" id="txn-wallet">${wOpts}</select>
       <input class="inp" type="text" id="txn-note" placeholder="Ghi chú (tùy chọn)" value="${defNote}"/>
       <input class="inp" type="date" id="txn-date" value="${defDate}"/>
+      <div class="field-hint">💡 Chọn danh mục <b>"Trả nợ thẻ"</b> + tài khoản là thẻ tín dụng → app tự giảm nợ thẻ.</div>
       <button class="btn-full" onclick="${isEdit?"updateTxn()":"saveTxn()"}">${isEdit?"Cập nhật":"Lưu"} giao dịch</button>`;
   }
-  if(type==="addWallet"){
-    window._wColor="#2a78d6";
-    return`<div class="modal-title">Thêm ví / tài khoản</div>
-      <input class="inp" type="text" id="w-name" placeholder="Tên tài khoản (VD: MB Bank, Tiền mặt)"/>
-      <select class="inp" id="w-type">${WALLET_TYPES.map(t=>`<option>${t}</option>`).join("")}</select>
-      <input class="inp" type="text" id="w-balance" placeholder="Số dư · VD: 5tr, 20tr (hoặc -3tr nếu thẻ TD đang nợ)"/>
-      <div class="hint">Thẻ tín dụng đang nợ 3tr → nhập -3tr · Chưa dùng → nhập 0</div>
-      <input class="inp" type="text" id="w-limit" placeholder="Hạn mức thẻ · VD: 50tr (chỉ nhập nếu là thẻ tín dụng)"/>
-      <input class="inp" type="number" id="w-due" placeholder="Ngày đến hạn thanh toán (VD: 15, 25)" min="1" max="31"/>
-      ${colorPicker("#2a78d6","_wColor")}
-      <button class="btn-full" onclick="saveWallet()">Thêm tài khoản</button>`;
+  if(type==="addWallet"||type==="editWallet"){
+    const isEdit=type==="editWallet"&&data;
+    window._wColor=isEdit?data.color:"#2a78d6";
+    window._wEditId=isEdit?data.id:null;
+    return`<div class="modal-title">${isEdit?"Sửa":"Thêm"} ví / tài khoản</div>
+      <input class="inp" type="text" id="w-name" placeholder="Tên tài khoản (VD: MB Bank)" value="${isEdit?data.name:""}"/>
+      <div class="field-hint"></div>
+      <select class="inp" id="w-type" onchange="onWTypeChange()">${WALLET_TYPES.map(t=>`<option${isEdit&&data.type===t?" selected":""}>${t}</option>`).join("")}</select>
+      <input class="inp" type="text" id="w-balance" placeholder="Số dư / Nợ khởi điểm" value="${isEdit?data.balance:""}"/>
+      <div class="field-hint" id="w-bal-hint">Tiền mặt/NH: nhập số dư dương. Thẻ TD: nhập <b>nợ khởi điểm</b> (số âm, VD -32tr). Sau đó số dư tự cập nhật theo giao dịch.</div>
+      <div id="w-credit-fields" style="display:${(isEdit?data.type:"Tiền mặt")==="Card tín dụng"?"block":"none"}">
+        <input class="inp" type="text" id="w-limit" placeholder="Hạn mức thẻ · VD: 50tr" value="${isEdit&&data.limit?data.limit:""}"/>
+        <div class="field-hint">Tổng hạn mức của thẻ.</div>
+        <input class="inp" type="text" id="w-statement" placeholder="Cần trả kỳ này (dư nợ sao kê) · VD: 25tr" value="${isEdit&&data.statementDebt?data.statementDebt:""}"/>
+        <div class="field-hint">💡 Số phải trả kỳ này — xem trên app ngân hàng. Dùng để nhắc thanh toán đúng số.</div>
+        <input class="inp" type="number" id="w-due" placeholder="Ngày đến hạn thanh toán · VD: 25" min="1" max="31" value="${isEdit&&data.dueDay?data.dueDay:""}"/>
+        <div class="field-hint">Ngày cuối phải trả hàng tháng. App nhắc trước 7 ngày.</div>
+      </div>
+      ${colorPicker(window._wColor,"_wColor")}
+      <button class="btn-full" onclick="saveWallet()">${isEdit?"Cập nhật":"Thêm"} tài khoản</button>`;
   }
   if(type==="transfer"){
     const opts=st.wallets.map(w=>`<option value="${w.id}">${w.name} (${fmt(w.balance)})</option>`).join("");
     return`<div class="modal-title">🔄 Chuyển tiền giữa tài khoản</div>
-      <div class="wallet-hint" style="margin-bottom:12px">Chuyển tiền giữa ví/tài khoản (VD: rút tiền mặt từ ATM, thanh toán dư nợ thẻ). Số dư tự động cập nhật.</div>
+      <div class="wallet-hint" style="margin-bottom:12px">Chuyển tiền giữa ví/tài khoản. Số dư 2 bên tự cập nhật.</div>
       <div style="font-size:12px;color:#52514e;margin-bottom:5px">Từ tài khoản</div>
       <select class="inp" id="tf-from"><option value="">-- Chọn --</option>${opts}</select>
       <div style="font-size:12px;color:#52514e;margin-bottom:5px">Đến tài khoản</div>
@@ -662,6 +688,11 @@ function modalContent(type,data){
   return"";
 }
 
+window.onWTypeChange=function(){
+  const t=document.getElementById("w-type").value;
+  document.getElementById("w-credit-fields").style.display=t==="Card tín dụng"?"block":"none";
+};
+
 window.toggleTxnType=function(t){
   _txnType=t;
   document.getElementById("t-exp").className="toggle-btn exp"+(t==="expense"?" active":"");
@@ -675,6 +706,16 @@ window.toggleAssetType=function(isL){
   document.getElementById("a-type").innerHTML=(isL?LIAB_TYPES:ASSET_TYPES).map(t=>`<option>${t}</option>`).join("");
 };
 
+// tính hiệu ứng của 1 giao dịch lên số dư ví
+function walletDelta(txn){
+  const w=st.wallets.find(w=>w.id===txn.walletId);
+  const isCredit=w&&w.type==="Card tín dụng";
+  if(txn.type==="income")return txn.amount; // thu nhập: +
+  // chi tiêu:
+  if(isCredit&&txn.cat===PAY_CAT)return txn.amount; // trả nợ thẻ: giảm nợ = +
+  return -txn.amount; // chi thường: -
+}
+
 window.saveTxn=function(){
   const amt=parseAmt(document.getElementById("txn-amount").value);
   if(!amt||amt<=0)return;
@@ -684,8 +725,10 @@ window.saveTxn=function(){
   const date=document.getElementById("txn-date").value;
   lastCat[_txnType]=cat;lastDate=date;lastType=_txnType;
   const id=++st.nextId;
-  st.txns.unshift({id,type:_txnType,amount:amt,cat,note,date,walletId});
-  st.wallets=st.wallets.map(w=>w.id!==walletId?w:{...w,balance:w.balance+(_txnType==="income"?amt:-amt)});
+  const txn={id,type:_txnType,amount:amt,cat,note,date,walletId};
+  st.txns.unshift(txn);
+  const delta=walletDelta(txn);
+  st.wallets=st.wallets.map(w=>w.id!==walletId?w:{...w,balance:w.balance+delta});
   persist();closeModal();render();
 };
 
@@ -699,17 +742,23 @@ window.updateTxn=function(){
   const note=document.getElementById("txn-note").value;
   const date=document.getElementById("txn-date").value;
   const old=st.txns.find(t=>t.id===_editTxnId);if(!old)return;
-  st.wallets=st.wallets.map(w=>w.id!==old.walletId?w:{...w,balance:w.balance-(old.type==="income"?old.amount:-old.amount)});
-  st.txns=st.txns.map(t=>t.id===_editTxnId?{...t,type:_txnType,amount:amt,cat,note,date,walletId}:t);
-  st.wallets=st.wallets.map(w=>w.id!==walletId?w:{...w,balance:w.balance+(_txnType==="income"?amt:-amt)});
+  // hoàn tác hiệu ứng cũ
+  const oldDelta=walletDelta(old);
+  st.wallets=st.wallets.map(w=>w.id!==old.walletId?w:{...w,balance:w.balance-oldDelta});
+  // áp giao dịch mới
+  const newTxn={...old,type:_txnType,amount:amt,cat,note,date,walletId};
+  st.txns=st.txns.map(t=>t.id===_editTxnId?newTxn:t);
+  const newDelta=walletDelta(newTxn);
+  st.wallets=st.wallets.map(w=>w.id!==walletId?w:{...w,balance:w.balance+newDelta});
   lastCat[_txnType]=cat;lastDate=date;lastType=_txnType;
   persist();closeModal();render();
 };
 
 window.deleteTxn=function(id){
   const t=st.txns.find(t=>t.id===id);if(!t)return;
+  const delta=walletDelta(t);
   st.txns=st.txns.filter(t=>t.id!==id);
-  st.wallets=st.wallets.map(w=>w.id!==t.walletId?w:{...w,balance:w.balance-(t.type==="income"?t.amount:-t.amount)});
+  st.wallets=st.wallets.map(w=>w.id!==t.walletId?w:{...w,balance:w.balance-delta});
   persist();render();
 };
 
@@ -717,17 +766,25 @@ window.saveWallet=function(){
   const name=document.getElementById("w-name").value;
   const bal=document.getElementById("w-balance").value;
   if(!name||bal==="")return;
-  const limit=document.getElementById("w-limit").value;
-  const due=document.getElementById("w-due").value;
-  st.wallets.push({id:++st.nextWalletId,name,type:document.getElementById("w-type").value,balance:parseAmt(bal),color:window._wColor,limit:limit?parseAmt(limit):null,dueDay:due?+due:null});
+  const type=document.getElementById("w-type").value;
+  const isCredit=type==="Card tín dụng";
+  const limit=isCredit?document.getElementById("w-limit").value:"";
+  const stmt=isCredit?document.getElementById("w-statement").value:"";
+  const due=isCredit?document.getElementById("w-due").value:"";
+  if(window._wEditId){
+    st.wallets=st.wallets.map(w=>w.id!==window._wEditId?w:{...w,name,type,balance:parseAmt(bal),color:window._wColor,limit:limit?parseAmt(limit):null,statementDebt:stmt?parseAmt(stmt):null,dueDay:due?+due:null});
+  }else{
+    st.wallets.push({id:++st.nextWalletId,name,type,balance:parseAmt(bal),color:window._wColor,limit:limit?parseAmt(limit):null,statementDebt:stmt?parseAmt(stmt):null,dueDay:due?+due:null});
+  }
   persist();closeModal();render();
 };
-window.openEditWallet=function(id){
-  const w=st.wallets.find(w=>w.id===id);if(!w)return;
-  const inp=prompt(`Số dư mới cho "${w.name}" (VD: 5tr, -3tr):`,w.balance);
-  if(inp!==null){const v=parseAmt(inp);if(!isNaN(v)){w.balance=v;persist();render();}}
-};
+window.openEditWallet=function(id){const w=st.wallets.find(w=>w.id===id);if(!w)return;openModal("editWallet",w);};
 window.deleteWallet=function(id){if(!confirm("Xóa tài khoản này?"))return;st.wallets=st.wallets.filter(w=>w.id!==id);persist();render();};
+window.resetCardBalances=function(){
+  if(!confirm("Đặt số dư TẤT CẢ thẻ tín dụng về 0? (Sau đó bạn vào Sửa từng thẻ nhập lại nợ khởi điểm)"))return;
+  st.wallets=st.wallets.map(w=>w.type==="Card tín dụng"?{...w,balance:0}:w);
+  persist();render();
+};
 
 window.doTransfer=function(){
   const from=+document.getElementById("tf-from").value;
@@ -770,7 +827,7 @@ window.openDepositGoal=function(id){
 };
 window.resetBudgets=function(){
   if(!confirm("Cập nhật lại toàn bộ ngân sách theo đề xuất (dựa trên data tháng 7)?"))return;
-  st.budgets={"Ăn uống":9000000,"Cafe/Trà sữa":2200000,"Đi lại":5500000,"Nhà ở":6100000,"Du lịch":5000000,"Mua sắm":8000000,"Đăng ký/Sub":1200000,"Sức khỏe/Spa":1700000,"Giáo dục":1000000,"Giải trí":2200000,"Trả nợ/Cho vay":3000000,"Khác":2000000};
+  st.budgets={"Ăn uống":9000000,"Cafe/Trà sữa":2200000,"Đi lại":5500000,"Nhà ở":6100000,"Du lịch":5000000,"Mua sắm":8000000,"Đăng ký/Sub":1200000,"Sức khỏe/Spa":1700000,"Giáo dục":1000000,"Giải trí":2200000,"Trả nợ thẻ":0,"Cho vay/Nợ khác":1000000,"Khác":2000000};
   persist();render();
 };
 window.openEditBudget=function(cat,cur){
